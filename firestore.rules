@@ -11,6 +11,19 @@ service cloud.firestore {
     && request.resource.data.keys().hasOnly(['content'])
     && request.resource.data.content is string && request.resource.data.content.size() <= 100000;
   }
+  match /bots/{id}/commands/{commandId} {
+   function owner() {
+    return request.auth != null && get(/databases/$(database)/documents/bots/$(id)).data.ownerId == request.auth.uid;
+   }
+   allow read: if owner();
+   allow create: if owner()
+    && request.resource.data.keys().hasOnly(['ownerId','action','status','createdAt'])
+    && request.resource.data.ownerId == request.auth.uid
+    && request.resource.data.action in ['start','stop','restart']
+    && request.resource.data.status == 'queued'
+    && request.resource.data.createdAt == request.time;
+   allow update, delete: if false;
+  }
   match /bots/{id} {
    allow read: if request.auth != null && resource.data.ownerId == request.auth.uid;
    allow create: if request.auth != null && request.resource.data.ownerId == request.auth.uid
