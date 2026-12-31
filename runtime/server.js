@@ -26,7 +26,7 @@ app.use((req, res, next) => {
 app.get('/', (_req, res) => res.json({
   service: 'ZENX Bot Host Runtime',
   status: 'online',
-  mode: 'prototype'
+  mode: 'control-plane-prototype'
 }));
 
 app.get('/health', (_req, res) => res.json({
@@ -34,11 +34,24 @@ app.get('/health', (_req, res) => res.json({
   service: 'zenx-runtime'
 }));
 
+app.get('/api/capabilities', (_req, res) => res.json({
+  runtime: 'online',
+  projectFiles: 'stored-in-firestore',
+  nodeExecution: false,
+  pythonExecution: false,
+  startStop: false,
+  liveLogs: false,
+  reason: 'Secure isolated runner is not deployed yet'
+}));
+
 app.get('/api/status', (req, res) => {
   if (!API_KEY || req.get('authorization') !== `Bearer ${API_KEY}`) {
     return res.status(401).json({ error: 'Unauthorized' });
   }
-  res.json({ runtime: 'ready', botExecution: 'not_connected' });
+  res.json({
+    runtime: 'ready',
+    botExecution: 'disabled_pending_isolated_runner'
+  });
 });
 
 app.listen(PORT, '0.0.0.0', () => {
