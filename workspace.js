@@ -11,7 +11,8 @@ export function openWorkspace(uid,id,name){
  let current='';
  const col=()=>collection(db(),'bots',id,'files');
  const commands=()=>collection(db(),'bots',id,'commands');
- const valid=n=>/^[-\w.]{1,100}$/.test(n)&&n!=='.'&&n!=='..';
+ const cleanName=n=>String(n||'').split(/[\\/]/).pop().normalize('NFKC').trim().replace(/[^\\w.-]/g,'_');
+ const valid=n=>/^[-\\w.]{1,100}$/.test(n)&&n!=='.'&&n!=='..';
  const save=async(n,content)=>{if(!valid(n))throw Error('Invalid filename');if(new TextEncoder().encode(content).length>100000)throw Error('Maximum 100 KB per file');await setDoc(doc(col(),n),{content});};
  const button=(label,fn)=>{const b=el('button',label);b.type='button';b.onclick=async()=>{try{await fn()}catch(e){status.textContent=e.message}};return b};
  const authHeader=async()=>{const user=getAuth(getApp()).currentUser;if(!user)throw Error('Sign in again');return {Authorization:'Bearer '+await user.getIdToken()}};
@@ -50,8 +51,8 @@ export function openWorkspace(uid,id,name){
  commandPanel.append(button('▶ Start bot',()=>queue('start')),button('■ Stop bot',()=>queue('stop')),button('↻ Restart bot',()=>queue('restart')),el('h4','Recent requests'),commandList,button('Refresh requests',refreshCommands));
  root.append(el('h2',name+' — Bot workspace'),commandPanel,el('h3','Cloud files'),el('p','Cloud text files · 100 KB per file. Do not upload tokens or passwords here.'));
  const input=document.createElement('input');input.type='file';input.accept='.js,.ts,.py,.json,.txt,.md,.yml,.yaml';
- input.onchange=async()=>{try{const f=input.files[0];if(!f)return;if(f.size>100000)throw Error('Maximum 100 KB per file');await save(f.name,await f.text());await refresh();status.textContent='Uploaded to cloud: '+f.name;}catch(e){status.textContent=e.message}finally{input.value=''}};
- root.append(input,list,editor,button('Save file',async()=>{if(!current)throw Error('Select a file first');await save(current,editor.value);status.textContent='Saved to cloud'}),button('New file',async()=>{const n=prompt('File name (e.g. index.js)');if(!n)return;if(!valid(n))throw Error('Invalid filename');const snap=await getDocs(col());if(snap.docs.some(d=>d.id===n))throw Error('File already exists');await save(n,'');current=n;editor.value='';await refresh();status.textContent='Created '+n}),button('Delete selected',async()=>{if(!current||!confirm('Delete '+current+'?'))return;await deleteDoc(doc(col(),current));current='';editor.value='';await refresh();status.textContent='Deleted'}),status,button('Close workspace',()=>{root.hidden=true;root.replaceChildren()}));
+ input.onchange=async()=>{try{const f=input.files[0];if(!f)return;if(f.size>100000)throw Error('Maximum 100 KB per file');const filename=cleanName(f.name);if(!valid(filename))throw Error('Unsupported filename. Use letters, numbers, dot, dash or underscore.');await save(filename,await f.text());await refresh();status.textContent='Uploaded to cloud: '+filename;}catch(e){status.textContent=e.message}finally{input.value=''}};
+ root.append(input,list,editor,button('Save file',async()=>{if(!current)throw Error('Select a file first');await save(current,editor.value);status.textContent='Saved to cloud'}),button('New file',async()=>{const raw=prompt('File name (e.g. index.js)');if(!raw)return;const n=cleanName(raw);if(!valid(n))throw Error('Unsupported filename. Use letters, numbers, dot, dash or underscore.');const snap=await getDocs(col());if(snap.docs.some(d=>d.id===n))throw Error('File already exists');await save(n,'');current=n;editor.value='';await refresh();status.textContent='Created '+n}),button('Delete selected',async()=>{if(!current||!confirm('Delete '+current+'?'))return;await deleteDoc(doc(col(),current));current='';editor.value='';await refresh();status.textContent='Deleted'}),status,button('Close workspace',()=>{root.hidden=true;root.replaceChildren()}));
  refresh().catch(e=>status.textContent=e.message);
  refreshCommands().catch(e=>status.textContent=e.message);
  refreshBotStatus();
