@@ -1,28 +1,33 @@
 rules_version = '2';
 service cloud.firestore {
  match /databases/{database}/documents {
+  function owner(botId) {
+   return request.auth != null
+    && get(/databases/$(database)/documents/bots/$(botId)).data.ownerId == request.auth.uid;
+  }
   match /bots/{id}/files/{file} {
-   function owner() {
-    return request.auth != null && get(/databases/$(database)/documents/bots/$(id)).data.ownerId == request.auth.uid;
-   }
-   allow read, delete: if owner();
-   allow create, update: if owner() && file.matches('[-a-zA-Z0-9_.]{1,100}')
+   allow read, delete: if owner(id);
+   allow create, update: if owner(id)
+    && file.matches('[-a-zA-Z0-9_.]{1,100}')
     && file != '.' && file != '..'
-    && request.resource.data.keys().hasOnly(['content'])
-    && request.resource.data.content is string && request.resource.data.content.size() <= 100000;
+    && request.resource.data.keys().hasOnly(['content','updatedAt'])
+    && request.resource.data.content is string
+    && request.resource.data.content.size() <= 100000
+    && request.resource.data.updatedAt == request.time;
   }
   match /bots/{id}/commands/{commandId} {
-   function owner() {
-    return request.auth != null && get(/databases/$(database)/documents/bots/$(id)).data.ownerId == request.auth.uid;
-   }
-   allow read: if owner();
-   allow create: if owner()
+   allow read: if owner(id);
+   allow create: if owner(id)
     && request.resource.data.keys().hasOnly(['ownerId','action','status','createdAt'])
     && request.resource.data.ownerId == request.auth.uid
     && request.resource.data.action in ['start','stop','restart']
     && request.resource.data.status == 'queued'
     && request.resource.data.createdAt == request.time;
    allow update, delete: if false;
+  }
+  match /bots/{id}/logs/{logId} {
+   allow read: if owner(id);
+   allow write: if false;
   }
   match /bots/{id} {
    allow read: if request.auth != null && resource.data.ownerId == request.auth.uid;
