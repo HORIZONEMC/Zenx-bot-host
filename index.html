@@ -1,1 +1,44 @@
-<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ZENX Bot Host</title><link rel="stylesheet" href="style.css"></head><body><header><b>◈ ZENX <span>BOT HOST</span></b><button id="logout" hidden>Sign out</button></header><main><section id="auth"><h1>Bot hosting dashboard</h1><p>Register to manage your bot projects.</p><form id="authform"><input id="email" type="email" placeholder="Email" required><input id="password" type="password" placeholder="Password (6+ characters)" minlength="6" required><button>Sign in</button><button type="button" id="register">Register</button></form></section><section id="dash" hidden><h1>Dashboard</h1><p id="who"></p><form id="create"><h2>Create bot project</h2><input id="name" placeholder="Bot name" required maxlength="60"><select id="lang"><option>JavaScript</option><option>Python</option><option>TypeScript</option></select><button>Create project</button></form><h2>Your projects</h2><div id="projects"></div><p>Runtime not connected. Projects are saved as metadata only.</p></section><section id="workspace" hidden></section><p id="status" role="status"></p></main><script type="module" src="app.js"></script></body></html>
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ZENX Bot Host</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header><b>◈ ZENX <span>BOT HOST</span></b><button id="logout" hidden>Sign out</button></header>
+<main>
+<section id="auth">
+<h1>Bot hosting dashboard</h1>
+<p>Register to manage your bot projects.</p>
+<form id="authform">
+<input id="email" type="email" placeholder="Email" required>
+<input id="password" type="password" placeholder="Password (6+ characters)" minlength="6" required>
+<button>Sign in</button><button type="button" id="register">Register</button>
+</form>
+</section>
+<section id="dash" hidden>
+<h1>Dashboard</h1>
+<p id="who"></p>
+<div id="runtimeCard" class="runtime-card">
+<strong>Runtime connection</strong>
+<p id="runtimeStatus" role="status">Checking runtime...</p>
+<button type="button" id="checkRuntime">Check again</button>
+</div>
+<form id="create">
+<h2>Create bot project</h2>
+<input id="name" placeholder="Bot name" required maxlength="60">
+<select id="lang"><option>JavaScript</option><option>Python</option><option>TypeScript</option></select>
+<button>Create project</button>
+</form>
+<h2>Your projects</h2>
+<div id="projects"></div>
+<p class="note">Runtime health is connected. Actual bot execution is not enabled yet.</p>
+</section>
+<section id="workspace" hidden></section>
+<p id="status" role="status"></p>
+</main>
+<script type="module" src="app.js"></script>
+</body>
+</html>
