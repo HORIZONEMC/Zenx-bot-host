@@ -16,9 +16,9 @@ export function openWorkspace(uid,id,name){
  let current='';
  const col=()=>collection(db(),'bots',id,'files');
  const commands=()=>collection(db(),'bots',id,'commands');
- const cleanName=n=>String(n||'').split(/[\\\\/]/).pop().normalize('NFKC').trim().replace(/[^A-Za-z0-9_.-]/g,'_');
- const valid=n=>/^[A-Za-z0-9_.-]{1,100}$/.test(n)&&n!=='.'&&n!=='..';
- const save=async(n,content)=>{if(!valid(n))throw Error('Invalid filename');if(new TextEncoder().encode(content).length>100000)throw Error('Maximum 100 KB per file');await setDoc(doc(col(),n),{content,updatedAt:serverTimestamp()});};
+ const cleanName=value=>{const raw=String(value??'').trim().replaceAll('\\\\','/').split('/').pop().normalize('NFKC');return raw.replace(/[^A-Za-z0-9_.-]/g,'_').slice(0,100);};
+ const valid=n=>typeof n==='string'&&n.length>=1&&n.length<=100&&n!=='.'&&n!=='..'&&!n.includes('..')&&/^[A-Za-z0-9_-][A-Za-z0-9_.-]*$/.test(n);
+ const save=async(n,content)=>{const safe=cleanName(n);if(!valid(safe))throw Error('Filename invalid: use a name like ticket.js');if(new TextEncoder().encode(content).length>100000)throw Error('Maximum 100 KB per file');await setDoc(doc(col(),safe),{content,updatedAt:serverTimestamp()});};
  const button=(label,fn)=>{const b=el('button',label);b.type='button';b.onclick=async()=>{try{await fn()}catch(e){status.textContent=e.message}};return b;};
  const authHeader=async()=>{const user=getAuth(getApp()).currentUser;if(!user)throw Error('Sign in again');return {Authorization:'Bearer '+await user.getIdToken()};};
  const refresh=async()=>{list.replaceChildren();const snap=await getDocs(col());if(snap.empty){list.textContent='No cloud files yet.';return;}for(const d of snap.docs){list.append(button('📄 '+d.id,async()=>{current=d.id;filename.value=d.id;editor.value=d.data().content||'';status.textContent='Editing '+current;}));}};
