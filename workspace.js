@@ -48,12 +48,20 @@ export function openWorkspace(uid,id,name){
  commandPanel.append(tokenInput,saveToken,el('p','Bot status'),botStatus,button('Refresh bot status',refreshBotStatus));
  commandPanel.append(el('h3','Bot controls'));
  commandPanel.append(el('p','Requests are processed by the separate Render background worker.'));
- commandPanel.append(button('▶ Start bot',()=>queue('start')),button('■ Stop bot',()=>queue('stop')),button('↻ Restart bot',()=>queue('restart')),el('h4','Recent requests'),commandList,button('Refresh requests',refreshCommands));
+ const logList=el('div','No runtime logs yet.');
+ const refreshLogs=async()=>{
+  const snap=await getDocs(query(collection(db(),'bots',id,'logs'),orderBy('createdAt','desc'),limit(20)));
+  logList.replaceChildren();
+  if(snap.empty){logList.textContent='No runtime logs yet.';return;}
+  for(const d of snap.docs){const v=d.data();const when=v.createdAt?.toDate?.()?.toLocaleString?.()||'';logList.append(el('p','['+(v.level||'info').toUpperCase()+'] '+(v.message||'')+(when?' · '+when:'')));}
+ };
+ commandPanel.append(button('▶ Start bot',()=>queue('start')),button('■ Stop bot',()=>queue('stop')),button('↻ Restart bot',()=>queue('restart')),el('h4','Recent requests'),commandList,button('Refresh requests',refreshCommands),el('h4','Runtime console'),logList,button('Refresh logs',refreshLogs));
  root.append(el('h2',name+' — Bot workspace'),commandPanel,el('h3','Cloud files'),el('p','Cloud text files · 100 KB per file. Do not upload tokens or passwords here.'));
  const input=document.createElement('input');input.type='file';input.accept='.js,.ts,.py,.json,.txt,.md,.yml,.yaml';
  input.onchange=async()=>{try{const f=input.files[0];if(!f)return;if(f.size>100000)throw Error('Maximum 100 KB per file');const filename=cleanName(f.name);if(!valid(filename))throw Error('Unsupported filename. Use letters, numbers, dot, dash or underscore.');await save(filename,await f.text());await refresh();status.textContent='Uploaded to cloud: '+filename;}catch(e){status.textContent=e.message}finally{input.value=''}};
  root.append(input,list,editor,button('Save file',async()=>{if(!current)throw Error('Select a file first');await save(current,editor.value);status.textContent='Saved to cloud'}),button('New file',async()=>{const raw=prompt('File name (e.g. index.js)');if(!raw)return;const n=cleanName(raw);if(!valid(n))throw Error('Unsupported filename. Use letters, numbers, dot, dash or underscore.');const snap=await getDocs(col());if(snap.docs.some(d=>d.id===n))throw Error('File already exists');await save(n,'');current=n;editor.value='';await refresh();status.textContent='Created '+n}),button('Delete selected',async()=>{if(!current||!confirm('Delete '+current+'?'))return;await deleteDoc(doc(col(),current));current='';editor.value='';await refresh();status.textContent='Deleted'}),status,button('Close workspace',()=>{root.hidden=true;root.replaceChildren()}));
  refresh().catch(e=>status.textContent=e.message);
  refreshCommands().catch(e=>status.textContent=e.message);
+ refreshLogs().catch(e=>status.textContent=e.message);
  refreshBotStatus();
 }
