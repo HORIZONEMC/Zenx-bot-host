@@ -11,8 +11,8 @@ export function openWorkspace(uid,id,name){
  let current='';
  const col=()=>collection(db(),'bots',id,'files');
  const commands=()=>collection(db(),'bots',id,'commands');
- const cleanName=n=>String(n||'').split(/[\\/]/).pop().normalize('NFKC').trim().replace(/[^\\w.-]/g,'_');
- const valid=n=>/^[-\\w.]{1,100}$/.test(n)&&n!=='.'&&n!=='..';
+ const cleanName=n=>String(n||'').split(/[\\/]/).pop().normalize('NFKC').trim().replace(/[^A-Za-z0-9_.-]/g,'_');
+ const valid=n=>/^[A-Za-z0-9_.-]{1,100}$/.test(n)&&n!=='.'&&n!=='..';
  const save=async(n,content)=>{if(!valid(n))throw Error('Invalid filename');if(new TextEncoder().encode(content).length>100000)throw Error('Maximum 100 KB per file');await setDoc(doc(col(),n),{content});};
  const button=(label,fn)=>{const b=el('button',label);b.type='button';b.onclick=async()=>{try{await fn()}catch(e){status.textContent=e.message}};return b};
  const authHeader=async()=>{const user=getAuth(getApp()).currentUser;if(!user)throw Error('Sign in again');return {Authorization:'Bearer '+await user.getIdToken()}};
