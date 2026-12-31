@@ -1,6 +1,16 @@
 rules_version = '2';
 service cloud.firestore {
  match /databases/{database}/documents {
+  match /bots/{id}/files/{file} {
+   function owner() {
+    return request.auth != null && get(/databases/$(database)/documents/bots/$(id)).data.ownerId == request.auth.uid;
+   }
+   allow read, delete: if owner();
+   allow create, update: if owner() && file.matches('[-a-zA-Z0-9_.]{1,100}')
+    && file != '.' && file != '..'
+    && request.resource.data.keys().hasOnly(['content'])
+    && request.resource.data.content is string && request.resource.data.content.size() <= 100000;
+  }
   match /bots/{id} {
    allow read: if request.auth != null && resource.data.ownerId == request.auth.uid;
    allow create: if request.auth != null && request.resource.data.ownerId == request.auth.uid
